@@ -32,7 +32,7 @@ impl fmt::Display for Token {
 }
 
 #[allow(dead_code)]
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum TokenKind {
     // EOF + whitespace tokens
     Eof,
@@ -40,11 +40,11 @@ pub enum TokenKind {
     // 1-char tokens
     Colon,
     Comma,
-    Exclamation,
     Tilde,
+    At,
     // Multi-char tokens
-    Literal,
     Keyword(Keyword),
+    Literal,
 }
 
 impl fmt::Display for TokenKind {

@@ -38,15 +38,12 @@ impl<'a> Lexer<'a> {
                 '~' => TokenKind::Tilde,
                 ',' => TokenKind::Comma,
                 ':' => TokenKind::Colon,
-                '!' => TokenKind::Exclamation,
-                '\n' => self.scan_newline(),
+                '@' => TokenKind::At,
+                '\n' => TokenKind::Newline,
+                x if x.is_alphanumeric() => self.scan_literal_or_keyword(),
                 _ => return Err(LexerError::UnexpectedCharacter(self.current_location, x)),
             };
-            Ok(Token::new(
-                kind,
-                self.start_location,
-                Some(self.buffer.to_owned()),
-            ))
+            Ok(build_token(kind, self.start_location, &self.buffer))
         } else {
             Ok(Token::new(TokenKind::Eof, self.start_location, None))
         }
@@ -56,7 +53,12 @@ impl<'a> Lexer<'a> {
         let res = self.source.next();
         if let Some(x) = res {
             self.buffer.push(x);
-            self.current_location.column += 1;
+            if x == '\n' {
+                self.current_location.line += 1;
+                self.current_location.column = 1;
+            } else {
+                self.current_location.column += 1;
+            }
         }
         res
     }
@@ -72,10 +74,22 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    fn scan_newline(&mut self) -> TokenKind {
-        self.current_location.line += 1;
-        self.current_location.column = 1;
-        TokenKind::Newline
+    fn scan_literal_or_keyword(&mut self) -> TokenKind {
+        while let Some(x) = self.source.peek() {
+            if *x != '\n' && *x != ':' {
+                self.advance();
+            } else {
+                break;
+            }
+        }
+        TokenKind::Literal
+    }
+}
+
+fn build_token(kind: TokenKind, location: Location, lexeme: &str) -> Token {
+    match kind {
+        TokenKind::Newline => Token::new(kind, location, Some(lexeme.to_owned())),
+        _ => Token::new(kind, location, Some(lexeme.trim().to_owned())),
     }
 }
 
@@ -122,7 +136,7 @@ mod tests {
 
     #[test]
     fn test_scan_token_parses_single_char_tokens() {
-        let mut lexer = Lexer::new("~,!:\n");
+        let mut lexer = Lexer::new("~,@:\n");
         let tokens = vec![
             Token::new(
                 TokenKind::Tilde,
@@ -135,9 +149,9 @@ mod tests {
                 Some(",".to_owned()),
             ),
             Token::new(
-                TokenKind::Exclamation,
+                TokenKind::At,
                 Location { line: 1, column: 3 },
-                Some("!".to_owned()),
+                Some("@".to_owned()),
             ),
             Token::new(
                 TokenKind::Colon,
@@ -153,5 +167,19 @@ mod tests {
         for token in tokens {
             assert_eq!(lexer.scan_token().unwrap(), token);
         }
+    }
+
+    #[test]
+    fn test_scan_token_parses_literal_tokens() {
+        let mut lexer = Lexer::new("  hello world :");
+        let token = lexer.scan_token().unwrap();
+        assert_eq!(
+            token,
+            Token {
+                kind: TokenKind::Literal,
+                lexeme: "hello world".to_owned(),
+                location: Location { line: 1, column: 3 },
+            }
+        );
     }
 }
