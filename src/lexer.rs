@@ -6,7 +6,7 @@ use crate::Location;
 pub mod error;
 pub mod token;
 pub use error::LexerError;
-pub use token::{Token, TokenKind};
+pub use token::{Keyword, Token, TokenKind};
 
 #[derive(Debug, Clone)]
 pub(crate) struct Lexer<'a> {
@@ -76,13 +76,28 @@ impl<'a> Lexer<'a> {
 
     fn scan_literal_or_keyword(&mut self) -> TokenKind {
         while let Some(x) = self.source.peek() {
-            if *x != '\n' && *x != ':' {
+            if x.is_whitespace()
+                && let Some(k) = keyword_for_lexeme(&self.buffer)
+            {
+                return TokenKind::Keyword(k);
+            } else if *x != '\n' && *x != ':' && *x != ',' && *x != '~' && *x != '@' {
                 self.advance();
             } else {
                 break;
             }
         }
-        TokenKind::Literal
+
+        match self.buffer.to_lowercase().as_str() {
+            "recipe" => TokenKind::Keyword(Keyword::Recipe),
+            _ => TokenKind::Literal,
+        }
+    }
+}
+
+fn keyword_for_lexeme(lexeme: &str) -> Option<Keyword> {
+    match lexeme.to_lowercase().as_str() {
+        "recipe" => Some(Keyword::Recipe),
+        _ => None,
     }
 }
 
@@ -181,5 +196,14 @@ mod tests {
                 location: Location { line: 1, column: 3 },
             }
         );
+    }
+
+    #[test]
+    fn test_scan_token_parses_case_insensitive_keyword_tokens() {
+        let mut lexer = Lexer::new("Recipe");
+        let token = lexer.scan_token().unwrap();
+        assert_eq!(token.kind, TokenKind::Keyword(Keyword::Recipe));
+        assert_eq!(token.location, Location { line: 1, column: 1 });
+        assert_eq!(token.lexeme, "Recipe");
     }
 }

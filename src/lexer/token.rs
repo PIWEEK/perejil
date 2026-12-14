@@ -17,6 +17,10 @@ impl Token {
             lexeme: lexeme.unwrap_or_default(),
         }
     }
+
+    pub fn is_eof(&self) -> bool {
+        self.kind == TokenKind::Eof
+    }
 }
 
 impl fmt::Display for Token {
@@ -25,7 +29,7 @@ impl fmt::Display for Token {
             f,
             "{} ({}) @ {}",
             self.kind,
-            self.lexeme.escape_default(),
+            self.lexeme.escape_debug(),
             self.location
         )
     }

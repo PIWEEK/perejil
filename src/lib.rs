@@ -1,18 +1,23 @@
 pub(crate) mod lexer;
-use lexer::{Lexer, TokenKind};
+use lexer::{Lexer, Token};
 
 use anyhow::Result;
 
-pub fn transpile(source: &str) -> Result<String> {
+fn scan(source: &str) -> Result<Vec<Token>> {
     let mut lexer = Lexer::new(source);
     let mut out = Vec::new();
     loop {
         let token = lexer.scan_token()?;
         out.push(token.clone());
-        if token.kind == TokenKind::Eof {
+        if token.is_eof() {
             break;
         }
     }
+    Ok(out)
+}
+
+pub fn transpile(source: &str) -> Result<String> {
+    let out = scan(source)?;
 
     Ok(out
         .iter()
@@ -36,5 +41,56 @@ impl std::fmt::Display for Location {
 impl Default for Location {
     fn default() -> Self {
         Self { line: 1, column: 1 }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lexer::{Keyword, TokenKind};
+
+    fn assert_token(t: &Token, expected_kind: &TokenKind, expected_lexeme: &str) {
+        // println!(
+        //     "token: {:?}, expected_kind: {:?}, expected_lexeme: {}",
+        //     t, expected_kind, expected_lexeme
+        // );
+        assert_eq!(&t.kind, expected_kind);
+        assert_eq!(&t.lexeme, expected_lexeme);
+    }
+
+    #[test]
+    fn test_scan_returns_a_list_of_tokens() {
+        let source = r"recipe Sofrito
+sauté: onion, olive oil, salt ~ until translucent
+sauté: garlic ~ 1 min @ Garlic burns fast!
+Taste for salt/sugar";
+        let output = scan(source).unwrap();
+        let expected = vec![
+            (TokenKind::Keyword(Keyword::Recipe), "recipe"),
+            (TokenKind::Literal, "Sofrito"),
+            (TokenKind::Newline, "\n"),
+            (TokenKind::Literal, "sauté"),
+            (TokenKind::Colon, ":"),
+            (TokenKind::Literal, "onion"),
+            (TokenKind::Comma, ","),
+            (TokenKind::Literal, "olive oil"),
+            (TokenKind::Comma, ","),
+            (TokenKind::Literal, "salt"),
+            (TokenKind::Tilde, "~"),
+            (TokenKind::Literal, "until translucent"),
+            (TokenKind::Newline, "\n"),
+            (TokenKind::Literal, "sauté"),
+            (TokenKind::Colon, ":"),
+            (TokenKind::Literal, "garlic"),
+            (TokenKind::Tilde, "~"),
+            (TokenKind::Literal, "1 min"),
+            (TokenKind::At, "@"),
+            (TokenKind::Literal, "Garlic burns fast!"),
+            (TokenKind::Newline, "\n"),
+            (TokenKind::Literal, "Taste for salt/sugar"),
+        ];
+        for (token, (kind, lexeme)) in output.iter().zip(expected.iter()) {
+            assert_token(token, kind, lexeme);
+        }
     }
 }
