@@ -34,8 +34,19 @@ impl<'a> Lexer<'a> {
 
         self.start_location = self.current_location;
         if let Some(x) = self.advance() {
-            // TODO: actually implement this
-            Err(LexerError::UnexpectedCharacter(self.current_location, x))
+            let kind = match x {
+                '~' => TokenKind::Tilde,
+                ',' => TokenKind::Comma,
+                ':' => TokenKind::Colon,
+                '!' => TokenKind::Exclamation,
+                '\n' => self.scan_newline(),
+                _ => return Err(LexerError::UnexpectedCharacter(self.current_location, x)),
+            };
+            Ok(Token::new(
+                kind,
+                self.start_location,
+                Some(self.buffer.to_owned()),
+            ))
         } else {
             Ok(Token::new(TokenKind::Eof, self.start_location, None))
         }
@@ -58,6 +69,89 @@ impl<'a> Lexer<'a> {
                 }
                 _ => break,
             }
+        }
+    }
+
+    fn scan_newline(&mut self) -> TokenKind {
+        self.current_location.line += 1;
+        self.current_location.column = 1;
+        TokenKind::Newline
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_scan_token_returns_eof_at_end_of_input() {
+        let mut lexer = Lexer::new("");
+        let token = lexer.scan_token().unwrap();
+        assert_eq!(token.kind, TokenKind::Eof);
+        assert_eq!(token.location, Location { line: 1, column: 1 });
+        assert_eq!(token.lexeme, "");
+    }
+
+    #[test]
+    fn test_scan_token_skips_whitespace() {
+        let mut lexer = Lexer::new("  ,");
+        let token = lexer.scan_token().unwrap();
+        assert_eq!(token.kind, TokenKind::Comma);
+        assert_eq!(token.location, Location { line: 1, column: 3 });
+        assert_eq!(token.lexeme, ",");
+    }
+
+    #[test]
+    fn test_scan_token_returns_unexpected_character_error_for_unknown_characters() {
+        let mut lexer = Lexer::new("?");
+        let res = lexer.scan_token();
+        assert!(matches!(res, Err(LexerError::UnexpectedCharacter(_, '?'))));
+    }
+
+    #[test]
+    fn test_scan_token_advances_line_when_newline_is_encountered() {
+        let mut lexer = Lexer::new("\n,");
+        let newline_token = lexer.scan_token().unwrap();
+        assert_eq!(newline_token.kind, TokenKind::Newline);
+        assert_eq!(newline_token.location, Location { line: 1, column: 1 });
+
+        let other_token = lexer.scan_token().unwrap();
+        assert_eq!(other_token.kind, TokenKind::Comma);
+        assert_eq!(other_token.location, Location { line: 2, column: 1 });
+    }
+
+    #[test]
+    fn test_scan_token_parses_single_char_tokens() {
+        let mut lexer = Lexer::new("~,!:\n");
+        let tokens = vec![
+            Token::new(
+                TokenKind::Tilde,
+                Location { line: 1, column: 1 },
+                Some("~".to_owned()),
+            ),
+            Token::new(
+                TokenKind::Comma,
+                Location { line: 1, column: 2 },
+                Some(",".to_owned()),
+            ),
+            Token::new(
+                TokenKind::Exclamation,
+                Location { line: 1, column: 3 },
+                Some("!".to_owned()),
+            ),
+            Token::new(
+                TokenKind::Colon,
+                Location { line: 1, column: 4 },
+                Some(":".to_owned()),
+            ),
+            Token::new(
+                TokenKind::Newline,
+                Location { line: 1, column: 5 },
+                Some("\n".to_owned()),
+            ),
+        ];
+        for token in tokens {
+            assert_eq!(lexer.scan_token().unwrap(), token);
         }
     }
 }

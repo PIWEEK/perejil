@@ -13,7 +13,12 @@ pub fn transpile(source: &str) -> Result<String> {
             break;
         }
     }
-    Ok("".to_owned())
+
+    Ok(out
+        .iter()
+        .map(|t| t.to_string())
+        .collect::<Vec<String>>()
+        .join("\n"))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

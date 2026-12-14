@@ -1,3 +1,5 @@
+use std::fmt;
+
 use crate::Location;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -17,12 +19,24 @@ impl Token {
     }
 }
 
+impl fmt::Display for Token {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{} ({}) @ {}",
+            self.kind,
+            self.lexeme.escape_default(),
+            self.location
+        )
+    }
+}
+
 #[allow(dead_code)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TokenKind {
     // EOF + whitespace tokens
     Eof,
-    Whitespace,
+    Newline,
     // 1-char tokens
     Colon,
     Comma,
@@ -31,6 +45,12 @@ pub enum TokenKind {
     // Multi-char tokens
     Literal,
     Keyword(Keyword),
+}
+
+impl fmt::Display for TokenKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{:?}", self)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
