@@ -27,9 +27,9 @@ impl<'a> Lexer<'a> {
     }
 
     pub fn scan_token(&mut self) -> Result<Token, LexerError> {
-        // TODO: clear buffer + Skip whitespace
-
-        // clear the buffer
+        // Skip whitespace and clear the buffer
+        self.buffer.clear();
+        self.skip_whitespace();
         self.buffer.clear();
 
         self.start_location = self.current_location;
@@ -48,5 +48,16 @@ impl<'a> Lexer<'a> {
             self.current_location.column += 1;
         }
         res
+    }
+
+    fn skip_whitespace(&mut self) {
+        while let Some(x) = self.source.peek() {
+            match *x {
+                ' ' | '\t' => {
+                    self.advance();
+                }
+                _ => break,
+            }
+        }
     }
 }
