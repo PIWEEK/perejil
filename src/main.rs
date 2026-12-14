@@ -29,12 +29,14 @@ fn main() -> Result<()> {
         None => read_stdin()?,
     };
 
+    let output = perejil::transpile(&source)?;
+
     match args.out {
         Some(path) => {
-            fs::write(path, source).context("failed to write file")?;
+            fs::write(path, output).context("failed to write file")?;
         }
         None => {
-            println!("{}", source);
+            println!("{}", output);
         }
     }
 

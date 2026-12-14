@@ -1,13 +1,35 @@
-pub fn add(a: i32, b: i32) -> i32 {
-    a + b
+pub(crate) mod lexer;
+use lexer::{Lexer, TokenKind};
+
+use anyhow::Result;
+
+pub fn transpile(source: &str) -> Result<String> {
+    let mut lexer = Lexer::new(source);
+    let mut out = Vec::new();
+    loop {
+        let token = lexer.scan_token()?;
+        out.push(token.clone());
+        if token.kind == TokenKind::Eof {
+            break;
+        }
+    }
+    Ok("".to_owned())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Location {
+    pub line: usize,
+    pub column: usize,
+}
 
-    #[test]
-    fn test_add() {
-        assert_eq!(add(1, 2), 3);
+impl std::fmt::Display for Location {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Line {}, Column {}", self.line, self.column)
+    }
+}
+
+impl Default for Location {
+    fn default() -> Self {
+        Self { line: 1, column: 1 }
     }
 }
