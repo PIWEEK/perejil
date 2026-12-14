@@ -9,6 +9,8 @@ use clap::Parser;
 #[command(version)]
 struct Cli {
     src: Option<PathBuf>,
+    #[arg(short, long)]
+    out: Option<PathBuf>,
 }
 
 fn read_stdin() -> Result<String> {
@@ -22,14 +24,17 @@ fn read_file(path: PathBuf) -> Result<String> {
 fn main() -> Result<()> {
     let args = Cli::parse();
 
-    match args.src {
+    let source = match args.src {
+        Some(path) => read_file(path)?,
+        None => read_stdin()?,
+    };
+
+    match args.out {
         Some(path) => {
-            let input = read_file(path)?;
-            println!("{}", input);
+            fs::write(path, source).context("failed to write file")?;
         }
         None => {
-            let input = read_stdin()?;
-            println!("{}", input);
+            println!("{}", source);
         }
     }
 
