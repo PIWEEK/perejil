@@ -55,13 +55,13 @@ impl fmt::Display for TokenKind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             TokenKind::Eof => write!(f, "EOF"),
-            TokenKind::Newline => write!(f, "Newl ine"),
+            TokenKind::Newline => write!(f, "new line"),
             TokenKind::Colon => write!(f, ":"),
             TokenKind::Comma => write!(f, ","),
             TokenKind::Tilde => write!(f, "~"),
             TokenKind::At => write!(f, "@"),
             TokenKind::Keyword(keyword) => write!(f, "`{}`", keyword),
-            TokenKind::Literal => write!(f, "Literal"),
+            TokenKind::Literal => write!(f, "literal"),
         }
     }
 }

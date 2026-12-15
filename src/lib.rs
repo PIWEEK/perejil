@@ -27,7 +27,7 @@ fn parse(tokens: Vec<Token>) -> Result<ast::RecipeNode> {
 pub fn transpile(source: &str) -> Result<String> {
     let tokens = scan(source)?;
     let ast = parse(tokens)?;
-    Ok(format!("{:?}", ast))
+    Ok(format!("{:#?}", ast))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

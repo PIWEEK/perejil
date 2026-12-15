@@ -21,4 +21,19 @@ impl Default for RecipeNode {
 pub(crate) struct StepNode {
     pub action: String,
     pub location: Location,
+    pub ingredients: Vec<String>,
+    pub termination: Option<String>,
+    pub note: Option<String>,
+}
+
+impl Default for StepNode {
+    fn default() -> Self {
+        Self {
+            action: "".to_string(),
+            location: Location::default(),
+            ingredients: vec![],
+            termination: None,
+            note: None,
+        }
+    }
 }
