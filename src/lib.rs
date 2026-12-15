@@ -1,5 +1,7 @@
 pub(crate) mod lexer;
+pub(crate) mod parser;
 use lexer::{Lexer, Token};
+use parser::{Parser, ast};
 
 use anyhow::Result;
 
@@ -16,14 +18,16 @@ fn scan(source: &str) -> Result<Vec<Token>> {
     Ok(out)
 }
 
-pub fn transpile(source: &str) -> Result<String> {
-    let out = scan(source)?;
+fn parse(tokens: Vec<Token>) -> Result<ast::RecipeNode> {
+    let mut parser = Parser::new(tokens);
+    let ast = parser.parse()?;
+    Ok(ast)
+}
 
-    Ok(out
-        .iter()
-        .map(|t| t.to_string())
-        .collect::<Vec<String>>()
-        .join("\n"))
+pub fn transpile(source: &str) -> Result<String> {
+    let tokens = scan(source)?;
+    let ast = parse(tokens)?;
+    Ok(format!("{:#?}", ast))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
