@@ -1,5 +1,8 @@
+pub(crate) mod analyzer;
 pub(crate) mod lexer;
 pub(crate) mod parser;
+
+use analyzer::Analyzer;
 use lexer::{Lexer, Token};
 use parser::{Parser, ast};
 
@@ -27,7 +30,8 @@ fn parse(tokens: Vec<Token>) -> Result<ast::RecipeNode> {
 pub fn transpile(source: &str) -> Result<String> {
     let tokens = scan(source)?;
     let ast = parse(tokens)?;
-    Ok(format!("{:#?}", ast))
+    let ids = Analyzer::generate_action_ids(&ast);
+    Ok(format!("{:#?}", ids))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -54,10 +58,6 @@ mod tests {
     use lexer::{Keyword, TokenKind};
 
     fn assert_token(t: &Token, expected_kind: &TokenKind, expected_lexeme: &str) {
-        // println!(
-        //     "token: {:?}, expected_kind: {:?}, expected_lexeme: {}",
-        //     t, expected_kind, expected_lexeme
-        // );
         assert_eq!(&t.kind, expected_kind);
         assert_eq!(&t.lexeme, expected_lexeme);
     }
