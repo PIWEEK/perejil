@@ -53,7 +53,16 @@ pub enum TokenKind {
 
 impl fmt::Display for TokenKind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{:?}", self)
+        match self {
+            TokenKind::Eof => write!(f, "EOF"),
+            TokenKind::Newline => write!(f, "Newl ine"),
+            TokenKind::Colon => write!(f, ":"),
+            TokenKind::Comma => write!(f, ","),
+            TokenKind::Tilde => write!(f, "~"),
+            TokenKind::At => write!(f, "@"),
+            TokenKind::Keyword(keyword) => write!(f, "`{}`", keyword),
+            TokenKind::Literal => write!(f, "Literal"),
+        }
     }
 }
 
@@ -61,4 +70,10 @@ impl fmt::Display for TokenKind {
 #[allow(dead_code)]
 pub enum Keyword {
     Recipe,
+}
+
+impl fmt::Display for Keyword {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", format!("{:?}", self).to_lowercase())
+    }
 }
