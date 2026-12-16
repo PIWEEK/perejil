@@ -1,12 +1,13 @@
 pub(crate) mod analyzer;
+pub(crate) mod generator;
 pub(crate) mod lexer;
 pub(crate) mod parser;
 
 use analyzer::Analyzer;
+use anyhow::Result;
+use generator::Generator;
 use lexer::{Lexer, Token};
 use parser::{Parser, ast};
-
-use anyhow::Result;
 
 fn scan(source: &str) -> Result<Vec<Token>> {
     let mut lexer = Lexer::new(source);
@@ -27,11 +28,18 @@ fn parse(tokens: Vec<Token>) -> Result<ast::RecipeNode> {
     Ok(ast)
 }
 
+fn generate_mermaid_code(ast: ast::RecipeNode, ids: Vec<String>) -> String {
+    let generator = Generator::new(ast, ids);
+    generator.to_mermaid()
+}
+
 pub fn transpile(source: &str) -> Result<String> {
     let tokens = scan(source)?;
     let ast = parse(tokens)?;
     let ids = Analyzer::generate_action_ids(&ast);
-    Ok(format!("{:#?}", ids))
+
+    let output = generate_mermaid_code(ast, ids);
+    Ok(output)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
