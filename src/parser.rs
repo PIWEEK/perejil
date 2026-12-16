@@ -9,11 +9,16 @@ use error::Result;
 pub(crate) struct Parser {
     tokens: Vec<Token>,
     idx: usize,
+    eof_seen: bool,
 }
 
 impl Parser {
     pub(crate) fn new(tokens: Vec<Token>) -> Self {
-        Self { tokens, idx: 0 }
+        Self {
+            tokens,
+            idx: 0,
+            eof_seen: false,
+        }
     }
 
     pub(crate) fn parse(&mut self) -> Result<ast::RecipeNode> {
@@ -30,7 +35,7 @@ impl Parser {
             self.skip_newlines();
 
             // stop parsing at EOF
-            if self.peek(&[TokenKind::Eof]).is_some() {
+            if self.eof_seen || self.peek(&[TokenKind::Eof]).is_some() {
                 break;
             }
 
@@ -52,6 +57,11 @@ impl Parser {
                 kinds.to_vec(),
             ));
         }
+
+        if token.kind == TokenKind::Eof {
+            self.eof_seen = true;
+        }
+
         Ok(token)
     }
 
@@ -69,6 +79,10 @@ impl Parser {
     fn peek_and_consume(&mut self, kinds: &[TokenKind]) -> Option<Token> {
         if let Some(token) = self.peek(kinds) {
             self.idx += 1;
+            if token.kind == TokenKind::Eof {
+                self.eof_seen = true;
+            }
+
             Some(token)
         } else {
             None
@@ -106,7 +120,7 @@ impl Parser {
             step_node.note = Some(note.lexeme);
         }
 
-        self.consume(&[TokenKind::Newline, TokenKind::Eof])?;
+        self.peek_and_consume(&[TokenKind::Newline]);
 
         Ok(step_node)
     }
@@ -255,5 +269,18 @@ mod tests {
         let ingredients = parser.parse_ingredients().unwrap();
 
         assert_eq!(ingredients, vec!["onion", "olive oil", "garlic"]);
+    }
+
+    #[test]
+    fn test_parse_handles_steps_terminated_with_eof() {
+        let tokens = vec![
+            token(TokenKind::Literal, Some("Boil")),
+            token(TokenKind::Eof, None),
+        ];
+        let mut parser = Parser::new(tokens);
+
+        let step = parser.parse_step().unwrap();
+
+        assert_eq!(step.action, "Boil");
     }
 }

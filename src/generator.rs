@@ -33,7 +33,9 @@ impl Generator {
                 ));
             }
         }
-        output.push("\n".to_owned());
+        if !self.steps.is_empty() {
+            output.push("".to_owned());
+        }
 
         let mut last_action = "[*]";
         for (id, step) in self.steps.iter() {
@@ -53,6 +55,8 @@ impl Generator {
         if last_action != "[*]" {
             output.push(format!("    {last_action} --> [*]"));
         }
+
+        output.push("".to_owned());
 
         output.join("\n")
     }
@@ -102,7 +106,7 @@ mod tests {
         let output = to_mermaid(vec![("chop", step("Chop")), ("fry", step("Fry"))]);
 
         assert!(output.contains("    chop: Chop\n    fry: Fry\n"));
-        assert!(output.ends_with("    [*] --> chop\n    chop --> fry\n    fry --> [*]"));
+        assert!(output.ends_with("    [*] --> chop\n    chop --> fry\n    fry --> [*]\n"));
     }
 
     #[test]
@@ -123,7 +127,8 @@ mod tests {
         assert!(output.ends_with(
             r"    [*] --> sauté_onion: onion\nsalt
     sauté_onion --> sauté_onion: 5 mins
-    sauté_onion --> [*]"
+    sauté_onion --> [*]
+"
         ));
     }
 }
