@@ -7,6 +7,25 @@ fn test_transpile_returns_mermaid_code() {
 
     let output = transpile(source).unwrap();
 
-    // the fixture file ends with a newline, but the output doesn't
-    assert_eq!(output, expected.trim_end());
+    assert_eq!(output, expected);
+}
+
+#[test]
+fn test_transpile_handles_steps_terminated_with_eof() {
+    let source = include_str!("fixtures/eof.perejil");
+    let expected = include_str!("fixtures/eof.mermaid");
+
+    let output = transpile(source).unwrap();
+
+    assert_eq!(output, expected);
+}
+
+#[test]
+fn test_transpile_handles_eof_with_no_steps() {
+    let source = include_str!("fixtures/eof_no_steps.perejil");
+    let expected = include_str!("fixtures/eof_no_steps.mermaid");
+
+    let output = transpile(source).unwrap();
+
+    assert_eq!(output, expected);
 }
