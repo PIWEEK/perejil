@@ -2,6 +2,8 @@ pub(crate) mod analyzer;
 pub(crate) mod generator;
 pub(crate) mod lexer;
 pub(crate) mod parser;
+#[cfg(target_arch = "wasm32")]
+mod wasm;
 
 use analyzer::Analyzer;
 use anyhow::Result;

@@ -16,3 +16,15 @@ For full instructions on how to use the CLI, run:
 perejil -h
 ```
 
+## Development
+
+### Build WebAssembly module
+
+You need [`wasm-pack`](https://wasm-bindgen.github.io/wasm-pack/) 1.15.1 or higher.
+
+```sh
+wasm-pack --target web
+```
+
+The npm module is available at `/pkg`.
+
