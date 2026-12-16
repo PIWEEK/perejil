@@ -1,0 +1,21 @@
+---
+title: "Sofrito"
+---
+stateDiagram-v2
+    sauté_onion: Sauté
+    sauté_garlic: Sauté
+    note right of sauté_garlic
+        Garlic burns fast!
+    end note
+    simmer_tomato: Simmer
+    taste_for_salt/sugar: Taste for salt/sugar
+
+
+    [*] --> sauté_onion: onion\nolive oil\nsalt
+    sauté_onion --> sauté_onion: until translucent
+    sauté_onion --> sauté_garlic: garlic
+    sauté_garlic --> sauté_garlic: 1 min
+    sauté_garlic --> simmer_tomato: tomato\nbrandy
+    simmer_tomato --> simmer_tomato: 45 mins
+    simmer_tomato --> taste_for_salt/sugar
+    taste_for_salt/sugar --> [*]
