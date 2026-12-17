@@ -40,7 +40,7 @@ impl<'a> Lexer<'a> {
                 ':' => TokenKind::Colon,
                 '@' => TokenKind::At,
                 '\n' => TokenKind::Newline,
-                x if x.is_alphanumeric() => self.scan_literal_or_keyword(),
+                x if is_literal_start(x) => self.scan_literal_or_keyword(),
                 _ => return Err(LexerError::UnexpectedCharacter(self.current_location, x)),
             };
             Ok(build_token(kind, self.start_location, &self.buffer))
@@ -92,6 +92,10 @@ impl<'a> Lexer<'a> {
             _ => TokenKind::Literal,
         }
     }
+}
+
+fn is_literal_start(x: char) -> bool {
+    x.is_alphanumeric() || (!x.is_ascii() && !x.is_whitespace() && !x.is_control())
 }
 
 fn keyword_for_lexeme(lexeme: &str) -> Option<Keyword> {
@@ -205,5 +209,13 @@ mod tests {
         assert_eq!(token.kind, TokenKind::Keyword(Keyword::Recipe));
         assert_eq!(token.location, Location { line: 1, column: 1 });
         assert_eq!(token.lexeme, "Recipe");
+    }
+
+    #[test]
+    fn test_scan_token_parses_literal_tokens_with_emojis() {
+        let mut lexer = Lexer::new("🍅 Tomato");
+        let token = lexer.scan_token().unwrap();
+        assert_eq!(token.kind, TokenKind::Literal);
+        assert_eq!(token.lexeme, "🍅 Tomato");
     }
 }
