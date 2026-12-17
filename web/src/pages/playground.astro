@@ -1,0 +1,124 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+
+const example = `recipe Sofrito
+sauté  : onion, salt, olive oil ~ until translucent
+sauté  : garlic ~ 1 min @ ⚠️ Garlic burns fast!
+simmer : tomato, brandy ~ 45 min
+taste for salt/sugar`;
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "Playground",
+    description: "Try Perejil in your browser.",
+    tableOfContents: false,
+  }}
+>
+  <div class="playground not-content">
+    <div class="editor">
+      <textarea id="source" rows="12" spellcheck="false">{example}</textarea>
+      <p id="error" role="status"></p>
+    </div>
+    <div id="diagram"></div>
+  </div>
+</StarlightPage>
+
+<script>
+  import init, { run } from "perejil";
+  import { mount, register } from "pele/core";
+  import state from "pele/diagrams/state";
+
+  const source = document.querySelector<HTMLTextAreaElement>("#source")!;
+  const diagram = document.querySelector<HTMLElement>("#diagram")!;
+  const error = document.querySelector<HTMLElement>("#error")!;
+
+  register(state);
+  await init();
+
+  const mounted = mount(diagram, run(source.value));
+
+  source.addEventListener("input", () => {
+    try {
+      mounted.update(run(source.value));
+      error.textContent = "";
+    } catch (e) {
+      // Keep the last valid diagram while the recipe is being edited.
+      error.textContent = e instanceof Error ? e.message : String(e);
+    }
+  });
+</script>
+
+<style>
+  /* Lift Starlight's content width limit on this page only. */
+  :global(main:has(.playground)) {
+    --sl-content-width: 100%;
+  }
+
+  .playground {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  textarea {
+    width: 100%;
+    padding: 0.75rem;
+    color: var(--sl-color-text);
+    background: var(--sl-color-bg);
+    border: 1px solid var(--sl-color-gray-5);
+    font-family: var(--sl-font-mono, monospace);
+  }
+
+  #error {
+    color: var(--sl-color-red);
+  }
+
+  @media (min-width: 60rem) {
+    /* Fit the page to the window, and pass the spare height down to the playground. */
+    :global(main:has(.playground)) {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - var(--sl-nav-height));
+    }
+
+    :global(.content-panel:has(.playground)) {
+      flex: 1;
+      min-height: 0;
+    }
+
+    :global(.content-panel:has(.playground) :is(.sl-container, .sl-markdown-content)) {
+      height: 100%;
+    }
+
+    :global(main:has(.playground) footer) {
+      display: none;
+    }
+
+    .playground {
+      grid-template-columns: 1fr 1fr;
+      height: 100%;
+    }
+
+    .editor {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      min-height: 0;
+    }
+
+    textarea {
+      flex: 1;
+      min-height: 0;
+      resize: none;
+    }
+
+    /* Shrink tall diagrams to fit. */
+    #diagram {
+      container-type: size;
+    }
+
+    #diagram :global(.pele) {
+      max-height: 100cqh;
+    }
+  }
+</style>
