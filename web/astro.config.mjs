@@ -3,10 +3,14 @@ import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import starlightThemeFlexoki from "starlight-theme-flexoki";
 
+import { satteri } from "@astrojs/markdown-satteri";
+import { perejilMarkdown } from "./src/lib/perejil-markdown";
+
 // https://astro.build/config
 export default defineConfig({
   site: "https://piweek.github.io",
   base: "/perejil",
+  markdown: { processor: satteri({ mdastPlugins: [perejilMarkdown] }) },
   integrations: [
     starlight({
       title: "Perejil",
