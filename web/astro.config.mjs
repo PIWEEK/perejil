@@ -27,7 +27,10 @@ export default defineConfig({
         { label: "Playground", link: "playground/" },
         {
           label: "Guides",
-          items: [{ label: "Writing recipes", slug: "guides/writing-recipes" }],
+          items: [
+            { label: "Writing recipes", slug: "guides/writing-recipes" },
+            { label: "Rendering diagrams", slug: "guides/rendering-diagrams" },
+          ],
         },
         {
           label: "Examples",

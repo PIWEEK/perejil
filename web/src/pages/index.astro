@@ -1,0 +1,48 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { Card, CardGrid } from "@astrojs/starlight/components";
+import { toSvg } from "../lib/perejil";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+const recipe = `recipe Sofrito
+sauté  : onion, salt, olive oil ~ until translucent
+sauté  : garlic ~ 1 min @ ⚠️ Garlic burns fast!
+simmer : tomato, brandy ~ 45 min
+taste for salt/sugar`;
+
+const diagram = `<div role="img" aria-label="Sofrito recipe diagram">${toSvg(recipe)}</div>`;
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "Perejil",
+    description: "Get started using Perejil to draw diagrams for your recipes.",
+    template: "splash",
+    hero: {
+      tagline: "Beautiful diagrams for your recipes.",
+      image: { html: diagram },
+      actions: [
+        { text: "Writing recipes", link: `${base}/guides/writing-recipes/`, icon: "right-arrow" },
+        { text: "Go to the playground", link: `${base}/playground/`, variant: "minimal" },
+      ],
+    },
+  }}
+>
+  <h2>Next steps</h2>
+
+  <CardGrid>
+    <Card title="Try it live" icon="rocket">
+      Try Perejil in your browser with <a href={`${base}/playground/`}>the playground</a>.
+    </Card>
+    <Card title="Get the source" icon="github">
+      Get the source code in the <a href="https://github.com/piweek/perejil" rel="noopener" target="_blank" class="external">GitHub repository</a>.
+    </Card>
+    <Card title="See some recipes" icon="open-book">
+      Browse some <a href={`${base}/examples/sofrito`}>example recipes</a> and see Perejil in action.
+    </Card>
+    <Card title="Add Perejil to your project" icon="seti:javascript">
+      Learn how to <a href={`${base}/guides/rendering-diagrams`}>integrate Perejil diagrams</a> into your website or app.
+    </Card>
+  </CardGrid>
+</StarlightPage>
