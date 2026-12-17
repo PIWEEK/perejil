@@ -99,12 +99,6 @@ taste for salt/sugar`;
   });
   showMermaid(code);
 
-  // Loaded separately, so the diagram doesn't have to wait for the highlighter.
-  import("../lib/highlight-mermaid").then(({ highlightMermaid }) => {
-    highlight = highlightMermaid;
-    showMermaid(mermaid.textContent ?? "");
-  });
-
   const setErrorLine = StateEffect.define<number | undefined>();
 
   // Highlights the line with the error, if any.
@@ -138,7 +132,7 @@ taste for salt/sugar`;
     view.dispatch({ effects: setErrorLine.of(line) });
   };
 
-  new EditorView({
+  const editor = new EditorView({
     parent: source,
     doc: example,
     extensions: [
@@ -157,6 +151,13 @@ taste for salt/sugar`;
         if (docChanged) update(view);
       }),
     ],
+  });
+
+  // Loaded separately, so the page doesn't have to wait for the highlighter.
+  import("../lib/highlight").then(({ highlightMermaid, recipeHighlighting }) => {
+    highlight = highlightMermaid;
+    showMermaid(mermaid.textContent ?? "");
+    editor.dispatch({ effects: StateEffect.appendConfig.of(recipeHighlighting) });
   });
 
   // Replaces Pele's CSS variables with their default values, since many SVG tools don't support them.
