@@ -1,0 +1,30 @@
+---
+title: Perejil
+description: Get started using Perejil to draw diagrams for your recipes.
+template: splash
+hero:
+  tagline: Beautiful diagrams for your recipes.
+  image:
+    html: <img src="/perejil/sofrito.webp" alt="Sofrito recipe diagram" width="1285" height="1608" style="width:100%;height:auto">
+  actions:
+    - text: Writing recipes
+      link: ./guides/writing-recipes/
+      icon: right-arrow
+    - text: Go to the playground
+      link: ./playground/
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## Next steps
+
+<CardGrid>
+  <Card title="Try it live" icon="rocket">
+    Try Perejil in your browser with [the playground](/playground/).
+  </Card>
+  <Card title="Get the source" icon="github">
+    Get the source code in the [GitHub
+    repository](https://github.com/piweek/perejil).
+  </Card>
+</CardGrid>

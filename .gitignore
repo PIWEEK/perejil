@@ -1,2 +1,8 @@
 /target
 /pkg
+
+web/node_modules
+web/dist
+web/.astro
+web/src/wasm
+
