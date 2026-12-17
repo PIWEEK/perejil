@@ -1,5 +1,6 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { Tabs, TabItem, Icon } from "@astrojs/starlight/components";
 
 const example = `recipe Sofrito
 sauté  : onion, salt, olive oil ~ until translucent
@@ -15,12 +16,37 @@ taste for salt/sugar`;
     tableOfContents: false,
   }}
 >
+  <p>
+    This playground allows you to try Perejil in your browser. You can write a
+    recipe, and see the SVG and Mermaid code generated from it.
+  </p>
   <div class="playground not-content">
     <div class="editor">
-      <textarea id="source" rows="12" spellcheck="false">{example}</textarea>
+      <textarea
+        id="source"
+        rows="12"
+        spellcheck="false"
+        aria-label="Recipe"
+      >{example}</textarea>
       <p id="error" role="status"></p>
     </div>
-    <div id="diagram"></div>
+    <div class="output">
+      <Tabs>
+        <TabItem label="SVG">
+          <div id="diagram"></div>
+        </TabItem>
+        <TabItem label="Mermaid">
+          <div class="code">
+            <pre id="mermaid" tabindex="0" aria-label="Mermaid code"></pre>
+            <button id="copy" type="button" aria-live="polite">
+              <span id="copy-label">Copy</span>
+              <Icon name="notes" class="copy-icon" />
+              <Icon name="approve-check" class="copied-icon" />
+            </button>
+          </div>
+        </TabItem>
+      </Tabs>
+    </div>
   </div>
 </StarlightPage>
 
@@ -31,21 +57,47 @@ taste for salt/sugar`;
 
   const source = document.querySelector<HTMLTextAreaElement>("#source")!;
   const diagram = document.querySelector<HTMLElement>("#diagram")!;
+  const mermaid = document.querySelector<HTMLElement>("#mermaid")!;
+  const copy = document.querySelector<HTMLButtonElement>("#copy")!;
+  const copyLabel = document.querySelector<HTMLElement>("#copy-label")!;
   const error = document.querySelector<HTMLElement>("#error")!;
 
   register(state);
   await init();
 
-  const mounted = mount(diagram, run(source.value));
+  const code = run(source.value);
+  const mounted = mount(diagram, code);
+  mermaid.textContent = code;
 
   source.addEventListener("input", () => {
     try {
-      mounted.update(run(source.value));
+      const code = run(source.value);
+      mounted.update(code);
+      mermaid.textContent = code;
       error.textContent = "";
     } catch (e) {
-      // Keep the last valid diagram while the recipe is being edited.
+      // Keep the last valid output while the recipe is being edited.
       error.textContent = e instanceof Error ? e.message : String(e);
     }
+  });
+
+  let resetCopy: ReturnType<typeof setTimeout>;
+
+  // The `copied` class swaps the copy icon for a tick.
+  const setCopyState = (label: string, copied = false) => {
+    copyLabel.textContent = label;
+    copy.classList.toggle("copied", copied);
+  };
+
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(mermaid.textContent ?? "");
+      setCopyState("Copied!", true);
+    } catch {
+      setCopyState("Copy failed");
+    }
+    clearTimeout(resetCopy);
+    resetCopy = setTimeout(() => setCopyState("Copy"), 2000);
   });
 </script>
 
@@ -60,8 +112,10 @@ taste for salt/sugar`;
     gap: 1.5rem;
   }
 
-  textarea {
+  textarea,
+  #mermaid {
     width: 100%;
+    margin: 0;
     padding: 0.75rem;
     color: var(--sl-color-text);
     background: var(--sl-color-bg);
@@ -69,8 +123,51 @@ taste for salt/sugar`;
     font-family: var(--sl-font-mono, monospace);
   }
 
+  /* Let long Mermaid lines scroll instead of widening the page. */
+  .output {
+    min-width: 0;
+  }
+
+  #mermaid {
+    overflow: auto;
+  }
+
+  .code {
+    position: relative;
+  }
+
+  #copy {
+    position: absolute;
+    top: 0.75rem;
+    /* Clears the code's scrollbar. */
+    inset-inline-end: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    color: var(--sl-color-text);
+    background: var(--sl-color-gray-6);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.25rem;
+    font-size: var(--sl-text-sm);
+    cursor: pointer;
+  }
+
+  #copy:not(.copied) :global(.copied-icon),
+  #copy.copied :global(.copy-icon) {
+    display: none;
+  }
+
+  #copy:hover {
+    border-color: var(--sl-color-gray-3);
+  }
+
   #error {
     color: var(--sl-color-red);
+  }
+
+  #error:not(:empty) {
+    margin-top: 0.5rem;
   }
 
   @media (min-width: 60rem) {
@@ -86,7 +183,9 @@ taste for salt/sugar`;
       min-height: 0;
     }
 
-    :global(.content-panel:has(.playground) :is(.sl-container, .sl-markdown-content)) {
+    :global(
+      .content-panel:has(.playground) :is(.sl-container, .sl-markdown-content)
+    ) {
       height: 100%;
     }
 
@@ -94,22 +193,51 @@ taste for salt/sugar`;
       display: none;
     }
 
+    /* The playground takes whatever height the intro text leaves. */
+    :global(.sl-markdown-content:has(.playground)) {
+      display: flex;
+      flex-direction: column;
+    }
+
     .playground {
+      flex: 1;
       grid-template-columns: 1fr 1fr;
-      height: 100%;
+      min-height: 0;
     }
 
     .editor {
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
       min-height: 0;
+      /* The height of a Starlight tab, to line up with the tabs' separator. */
+      padding-top: calc(1em * var(--sl-line-height-headings) + 0.55rem);
     }
 
     textarea {
       flex: 1;
       min-height: 0;
       resize: none;
+    }
+
+    .output,
+    .output :global([role="tabpanel"]) {
+      min-height: 0;
+    }
+
+    .output :global(starlight-tabs) {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .output :global([role="tabpanel"]) {
+      flex: 1;
+    }
+
+    #diagram,
+    .code,
+    #mermaid {
+      height: 100%;
     }
 
     /* Shrink tall diagrams to fit. */
