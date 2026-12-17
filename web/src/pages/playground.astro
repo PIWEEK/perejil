@@ -69,6 +69,17 @@ taste for salt/sugar`;
   const copyLabel = document.querySelector<HTMLElement>("#copy-label")!;
   const error = document.querySelector<HTMLElement>("#error")!;
 
+  let highlight: ((code: string) => string) | undefined;
+
+  const showMermaid = (code: string) => {
+    if (!highlight) {
+      mermaid.textContent = code;
+      return;
+    }
+    const html = new DOMParser().parseFromString(highlight(code), "text/html");
+    mermaid.replaceChildren(html.querySelector("code")!);
+  };
+
   register(state);
   await init();
 
@@ -82,13 +93,19 @@ taste for salt/sugar`;
       queueMicrotask(() => mounted.zoom?.refresh());
     },
   });
-  mermaid.textContent = code;
+  showMermaid(code);
+
+  // Loaded separately, so the diagram doesn't have to wait for the highlighter.
+  import("../lib/highlight-mermaid").then(({ highlightMermaid }) => {
+    highlight = highlightMermaid;
+    showMermaid(mermaid.textContent ?? "");
+  });
 
   source.addEventListener("input", () => {
     try {
       const code = run(source.value);
       mounted.update(code);
-      mermaid.textContent = code;
+      showMermaid(code);
       error.textContent = "";
     } catch (e) {
       // Keep the last valid output while the recipe is being edited.
