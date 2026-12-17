@@ -4,6 +4,7 @@ import starlight from "@astrojs/starlight";
 import starlightThemeFlexoki from "starlight-theme-flexoki";
 
 import { satteri } from "@astrojs/markdown-satteri";
+import { perejilGrammar } from "./src/lib/perejil-grammar";
 import { perejilMarkdown } from "./src/lib/perejil-markdown";
 
 // https://astro.build/config
@@ -17,6 +18,7 @@ export default defineConfig({
     starlight({
       title: "Perejil",
       plugins: [starlightThemeFlexoki()],
+      expressiveCode: { shiki: { langs: [perejilGrammar] } },
       customCss: ["./src/styles/styles.css"],
       social: [
         {
