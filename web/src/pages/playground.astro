@@ -33,12 +33,18 @@ taste for salt/sugar`;
     <div class="output">
       <Tabs>
         <TabItem label="SVG">
-          <div id="diagram"></div>
+          <div class="view">
+            <div id="diagram"></div>
+            <button id="download" class="action" type="button">
+              Download
+              <Icon name="download" />
+            </button>
+          </div>
         </TabItem>
         <TabItem label="Mermaid">
-          <div class="code">
+          <div class="view">
             <pre id="mermaid" tabindex="0" aria-label="Mermaid code"></pre>
-            <button id="copy" type="button" aria-live="polite">
+            <button id="copy" class="action" type="button" aria-live="polite">
               <span id="copy-label">Copy</span>
               <Icon name="notes" class="copy-icon" />
               <Icon name="approve-check" class="copied-icon" />
@@ -52,12 +58,13 @@ taste for salt/sugar`;
 
 <script>
   import init, { run } from "perejil";
-  import { mount, register } from "pele/core";
+  import { mount, register, render } from "pele/core";
   import state from "pele/diagrams/state";
 
   const source = document.querySelector<HTMLTextAreaElement>("#source")!;
   const diagram = document.querySelector<HTMLElement>("#diagram")!;
   const mermaid = document.querySelector<HTMLElement>("#mermaid")!;
+  const download = document.querySelector<HTMLButtonElement>("#download")!;
   const copy = document.querySelector<HTMLButtonElement>("#copy")!;
   const copyLabel = document.querySelector<HTMLElement>("#copy-label")!;
   const error = document.querySelector<HTMLElement>("#error")!;
@@ -66,7 +73,15 @@ taste for salt/sugar`;
   await init();
 
   const code = run(source.value);
-  const mounted = mount(diagram, code);
+  const mounted = mount(diagram, code, {
+    // The CSS needs the diagram's size to fit it in the available height.
+    onRender: ({ width, height }) => {
+      diagram.style.setProperty("--width", `${width}px`);
+      diagram.style.setProperty("--ratio", `${width / height}`);
+      // Pele checks whether zoom is needed before this runs, so check again.
+      queueMicrotask(() => mounted.zoom?.refresh());
+    },
+  });
   mermaid.textContent = code;
 
   source.addEventListener("input", () => {
@@ -79,6 +94,31 @@ taste for salt/sugar`;
       // Keep the last valid output while the recipe is being edited.
       error.textContent = e instanceof Error ? e.message : String(e);
     }
+  });
+
+  // Replaces Pele's CSS variables with their default values, since many SVG tools don't support them.
+  const inlineVariables = (svg: string) => {
+    const defaults = new Map(
+      [...svg.matchAll(/(--_\w+):var\(--pele-[\w-]+,([^)]+)\)/g)].map(
+        ([, name, value]) => [name, value],
+      ),
+    );
+    return svg
+      .replace(/var\((--_\w+)\)/g, (match, name) => defaults.get(name) ?? match)
+      .replace(/var\(--pele-[\w-]+,([^()]+)\)/g, "$1");
+  };
+
+  download.addEventListener("click", () => {
+    // Render afresh, so the file doesn't depend on the window's size or theme.
+    const code = mermaid.textContent ?? "";
+    const { svg } = render(code);
+    const title = code.match(/^title: "(.+)"$/m)?.[1] ?? "recipe";
+    const url = URL.createObjectURL(new Blob([inlineVariables(svg)], { type: "image/svg+xml" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${title}.svg`;
+    link.click();
+    URL.revokeObjectURL(url);
   });
 
   let resetCopy: ReturnType<typeof setTimeout>;
@@ -132,14 +172,20 @@ taste for salt/sugar`;
     overflow: auto;
   }
 
-  .code {
+  .view {
     position: relative;
   }
 
-  #copy {
+  /* Keep Pele's zoom controls below the download button. */
+  #diagram {
+    --pele-zoom-top: 3.5rem;
+    --pele-zoom-right: 1.25rem;
+  }
+
+  .action {
     position: absolute;
     top: 0.75rem;
-    /* Clears the code's scrollbar. */
+    /* Clears the Mermaid code's scrollbar. */
     inset-inline-end: 1.25rem;
     display: flex;
     align-items: center;
@@ -158,7 +204,7 @@ taste for salt/sugar`;
     display: none;
   }
 
-  #copy:hover {
+  .action:hover {
     border-color: var(--sl-color-gray-3);
   }
 
@@ -235,7 +281,7 @@ taste for salt/sugar`;
     }
 
     #diagram,
-    .code,
+    .view,
     #mermaid {
       height: 100%;
     }
@@ -245,8 +291,9 @@ taste for salt/sugar`;
       container-type: size;
     }
 
-    #diagram :global(.pele) {
-      max-height: 100cqh;
+    #diagram > :global(svg) {
+      /* Shrinks the width too, which is how Pele knows to offer zoom. */
+      width: min(var(--width), 100cqh * var(--ratio));
     }
   }
 </style>
