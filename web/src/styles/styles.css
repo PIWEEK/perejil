@@ -8,41 +8,32 @@
   --pele-surface-alt: var(--sl-color-gray-5);
   --pele-border: var(--sl-color-gray-4);
   --pele-accent: var(--sl-color-accent);
+  --pele-font: var(--sl-font);
 }
 
-.pele {
-  --_bg: var(--pele-bg, #fff);
-  --_fg: var(--pele-fg, #1f1f1f);
-  --_m: var(--pele-muted, #6e6e6e);
-  --_l: var(--pele-line, #1f1f1f);
-  --_s: var(--pele-surface, #f3f3f3);
-  --_a: var(--pele-surface-alt, #e6e6e6);
-  --_b: var(--pele-border, #8a8a8a);
-  --_c: var(--pele-accent, #5b7bd5);
-  --_tw: var(--pele-title-weight, bold);
-  --_fm: var(--pele-font-mono, ui-monospace, Menlo, Consolas, monospace);
-
-  color: var(--_fg);
-  font: 16px sans-serif;
-  font-family: var(--pele-font, var(--sl-font, system-ui, sans-serif));
-  max-width: 100%;
-  height: auto;
-  fill: var(--_fg);
+.sl-markdown-content a.external::after {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19.33 10.18a1 1 0 0 1-.77 0 1 1 0 0 1-.62-.93l.01-1.83-8.2 8.2a1 1 0 0 1-1.41-1.42l8.2-8.2H14.7a1 1 0 0 1 0-2h4.25a1 1 0 0 1 1 1v4.25a1 1 0 0 1-.62.93Z'/%3E%3Cpath d='M11 4a1 1 0 1 1 0 2H7a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-4a1 1 0 1 1 2 0v4a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h4Z'/%3E%3C/svg%3E");
+  content: "" / "(opens in a new tab)";
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-inline-start: 0.1em;
+  vertical-align: -0.15em;
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
 }
 
 .hero>.hero-html {
-  width: min(90%, 28rem) !important;
-  /* mobile */
+  width: min(90%, 28rem);
 }
 
 @media (min-width: 50rem) {
   .hero {
-    grid-template-columns: 1fr 1fr !important;
-    /* was 7fr 4fr */
+    grid-template-columns: 1fr 1fr;
   }
 
   .hero>.hero-html {
-    width: min(100%, 36rem) !important;
+    width: min(100%, 36rem);
   }
 }
 
@@ -51,31 +42,28 @@
 }
 
 /* Landscape background on the home page only. */
-:root[data-has-hero] body {
-  background-image: url("/perejil/perejil-banner.jpg");
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-}
-
-:root[data-has-hero] body {
-  position: relative;
-}
-
 :root[data-has-hero] body::before {
   content: "";
   position: fixed;
   inset: -2rem;
-  /* hides blurred edges */
   z-index: -1;
   background:
-    linear-gradient(color-mix(in srgb, var(--sl-color-bg) 72%, transparent),
-      color-mix(in srgb, var(--sl-color-bg) 82%, transparent)),
+    linear-gradient(color-mix(in srgb, var(--sl-color-bg) 90%, transparent),
+      color-mix(in srgb, var(--sl-color-bg) 90%, transparent)),
     url("/perejil/perejil-banner.jpg") center / cover no-repeat;
   filter: blur(2px);
 }
 
-.hero>.hero-html img {
+.hero>.hero-html>div {
+  width: 100%;
+}
+
+.hero>.hero-html .pele {
+  width: 100%;
+  max-height: 70vh;
+  padding: 1.5rem;
+  background: color-mix(in srgb, var(--sl-color-bg) 50%, transparent);
   border-radius: 0.75rem;
   box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.25);
+  backdrop-filter: blur(2px);
 }
