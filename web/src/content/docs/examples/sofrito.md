@@ -17,7 +17,15 @@ Use this as the base of many traditional Spanish dishes.
 
 ## Diagram
 
+```perejil
+recipe Sofrito
+sauté  : onion, salt, olive oil ~ until translucent
+sauté  : garlic ~ 1 min @ Garlic burns fast!
+simmer : tomato, brandy ~ 45 min
+taste for salt/sugar
 ```
+
+```perejil svg
 recipe Sofrito
 sauté  : onion, salt, olive oil ~ until translucent
 sauté  : garlic ~ 1 min @ Garlic burns fast!
