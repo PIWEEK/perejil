@@ -1,12 +1,6 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import { Tabs, TabItem, Icon } from "@astrojs/starlight/components";
-
-const example = `recipe Sofrito
-sauté  : onion, salt, olive oil ~ until translucent
-sauté  : garlic ~ 1 min @ ⚠️ Garlic burns fast!
-simmer : tomato, brandy ~ 45 min
-taste for salt/sugar`;
 ---
 
 <StarlightPage
@@ -22,12 +16,7 @@ taste for salt/sugar`;
   </p>
   <div class="playground not-content">
     <div class="editor">
-      <textarea
-        id="source"
-        rows="12"
-        spellcheck="false"
-        aria-label="Recipe"
-      >{example}</textarea>
+      <div id="source"></div>
       <p id="error" role="status"></p>
     </div>
     <div class="output">
@@ -57,11 +46,26 @@ taste for salt/sugar`;
 </StarlightPage>
 
 <script>
+  import {
+    history,
+    historyKeymap,
+    indentLess,
+    insertTab,
+    standardKeymap,
+  } from "@codemirror/commands";
+  import { StateEffect, StateField } from "@codemirror/state";
+  import { Decoration, EditorView, keymap, lineNumbers } from "@codemirror/view";
   import init, { run } from "perejil";
   import { mount, register, render } from "pele/core";
   import state from "pele/diagrams/state";
 
-  const source = document.querySelector<HTMLTextAreaElement>("#source")!;
+  const example = `recipe Sofrito
+sauté  : onion, salt, olive oil ~ until translucent
+sauté  : garlic ~ 1 min @ ⚠️ Garlic burns fast!
+simmer : tomato, brandy ~ 45 min
+taste for salt/sugar`;
+
+  const source = document.querySelector<HTMLElement>("#source")!;
   const diagram = document.querySelector<HTMLElement>("#diagram")!;
   const mermaid = document.querySelector<HTMLElement>("#mermaid")!;
   const download = document.querySelector<HTMLButtonElement>("#download")!;
@@ -83,7 +87,7 @@ taste for salt/sugar`;
   register(state);
   await init();
 
-  const code = run(source.value);
+  const code = run(example);
   const mounted = mount(diagram, code, {
     // The CSS needs the diagram's size to fit it in the available height.
     onRender: ({ width, height }) => {
@@ -101,16 +105,58 @@ taste for salt/sugar`;
     showMermaid(mermaid.textContent ?? "");
   });
 
-  source.addEventListener("input", () => {
+  const setErrorLine = StateEffect.define<number | undefined>();
+
+  // Highlights the line with the error, if any.
+  const errorLine = StateField.define({
+    create: () => Decoration.none,
+    update(highlight, { effects, changes, state }) {
+      for (const effect of effects) {
+        if (!effect.is(setErrorLine)) continue;
+        if (!effect.value) return Decoration.none;
+        const { from } = state.doc.line(effect.value);
+        return Decoration.set(Decoration.line({ class: "error-line" }).range(from));
+      }
+      return highlight.map(changes);
+    },
+    provide: (field) => EditorView.decorations.from(field),
+  });
+
+  const update = (view: EditorView) => {
+    let line: number | undefined;
     try {
-      const code = run(source.value);
+      const code = run(view.state.doc.toString());
       mounted.update(code);
       showMermaid(code);
       error.textContent = "";
     } catch (e) {
       // Keep the last valid output while the recipe is being edited.
-      error.textContent = e instanceof Error ? e.message : String(e);
+      const message = e instanceof Error ? e.message : String(e);
+      error.textContent = message;
+      line = Number(message.match(/` at Line (\d+)/)?.[1]) || undefined;
     }
+    view.dispatch({ effects: setErrorLine.of(line) });
+  };
+
+  new EditorView({
+    parent: source,
+    doc: example,
+    extensions: [
+      history(),
+      lineNumbers(),
+      errorLine,
+      keymap.of([
+        ...standardKeymap,
+        ...historyKeymap,
+        // Keyboard users can still leave the editor with Escape, then Tab.
+        { key: "Tab", run: insertTab, shift: indentLess },
+      ]),
+      EditorView.lineWrapping,
+      EditorView.contentAttributes.of({ "aria-label": "Recipe" }),
+      EditorView.updateListener.of(({ docChanged, view }) => {
+        if (docChanged) update(view);
+      }),
+    ],
   });
 
   // Replaces Pele's CSS variables with their default values, since many SVG tools don't support them.
@@ -169,15 +215,63 @@ taste for salt/sugar`;
     gap: 1.5rem;
   }
 
-  textarea,
+  #source,
   #mermaid {
     width: 100%;
     margin: 0;
-    padding: 0.75rem;
     color: var(--sl-color-text);
     background: var(--sl-color-bg);
     border: 1px solid var(--sl-color-gray-5);
     font-family: var(--sl-font-mono, monospace);
+  }
+
+  #source {
+    display: flex;
+    min-height: 15rem;
+  }
+
+  #source:focus-within {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: -1px;
+  }
+
+  #source :global(.cm-editor) {
+    flex: 1;
+    min-width: 0;
+    outline: none;
+  }
+
+  #source :global(.cm-scroller) {
+    font-family: inherit;
+    line-height: inherit;
+  }
+
+  #source :global(.cm-gutters) {
+    color: var(--sl-color-gray-3);
+    background: none;
+    border: solid var(--sl-color-gray-5);
+    border-width: 0 1px 0 0;
+  }
+
+  #source :global(.cm-lineNumbers .cm-gutterElement) {
+    padding: 0 0.75rem;
+  }
+
+  #source :global(.cm-content) {
+    padding: 0.75rem 0;
+    caret-color: var(--sl-color-text-accent);
+  }
+
+  #source :global(.cm-line) {
+    padding: 0 0.75rem;
+  }
+
+  #source :global(.error-line) {
+    background: var(--sl-color-red-low);
+  }
+
+  #source :global(.cm-content ::selection) {
+    background: color-mix(in srgb, var(--sl-color-text) 25%, transparent);
   }
 
   /* Let long Mermaid lines scroll instead of widening the page. */
@@ -186,6 +280,7 @@ taste for salt/sugar`;
   }
 
   #mermaid {
+    padding: 0.75rem;
     overflow: auto;
   }
 
@@ -276,10 +371,9 @@ taste for salt/sugar`;
       padding-top: calc(1em * var(--sl-line-height-headings) + 0.55rem);
     }
 
-    textarea {
+    #source {
       flex: 1;
       min-height: 0;
-      resize: none;
     }
 
     .output,
