@@ -1,0 +1,18 @@
+---
+import { Aside } from "@astrojs/starlight/components";
+
+// The first page in the sidebar's Examples group, so the link follows the sidebar's order.
+const examples = Astro.locals.starlightRoute.sidebar.find(
+  (entry) => entry.type === "group" && entry.label === "Examples",
+);
+const first =
+  examples?.type === "group"
+    ? examples.entries.find((entry) => entry.type === "link")
+    : undefined;
+---
+
+{first && (
+  <Aside type="tip" title="Learn more">
+    Check out more recipes in the <a href={first.href}>Examples</a> section.
+  </Aside>
+)}
