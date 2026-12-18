@@ -3,6 +3,9 @@ title: Writing recipes
 description: HOWTO write recipe diagrams with Perejil syntax.
 ---
 
+import { Aside } from "@astrojs/starlight/components";
+import FirstExample from "../../../components/first-example.astro";
+
 **Perejil** uses a human-friendly syntax to write recipe diagrams. It generates <a href="https://mermaid.js.org/" target="_blank" rel="noopener" class="external">Mermaid</a> code out of very few lines.
 
 ## Title and steps
@@ -41,6 +44,10 @@ Lastly, you can attach a note at the end of a step with the `@` symbol.
 Sauté: garlic @ Garlic burns fast!
 ```
 
+<Aside type="tip" title="See it in action">
+  Try Perejil in the [Playground](/perejil/playground/).
+</Aside>
+
 ## Example
 
 This is an example of a full recipe:
@@ -66,3 +73,5 @@ recipe Peppermint tea
 Boil: water ~ 100 °C
 Steep: peppermint leaves ~ 5 mins
 ```
+
+<FirstExample />

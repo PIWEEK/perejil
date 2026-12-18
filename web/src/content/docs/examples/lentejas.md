@@ -27,7 +27,7 @@ _Serves 4_.
 ```perejil
 recipe Lentejas
 fry  : chorizo, morcilla, olive oil
-saute: italian pepper, carrot
+sauté: italian pepper, carrot
 simmer: lentils, stock, paprika, cumin, bay leaf ~ until lentils cooked
 taste for salt
 ```
@@ -35,7 +35,7 @@ taste for salt
 ```perejil svg
 recipe Lentejas
 fry  : chorizo, morcilla, olive oil
-saute: italian pepper, carrot
+sauté: italian pepper, carrot
 simmer: lentils, stock, paprika, cumin, bay leaf ~ until lentils cooked
 taste for salt
 ```
